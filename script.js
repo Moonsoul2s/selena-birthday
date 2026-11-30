@@ -242,9 +242,30 @@ async function publishPhotos(){
   if(!pendingPhotos.length){photoPublishStatus.textContent='Choose photos first.';return}
   if(!await ensureBirthdayAdmin())return;
   publishPhotosBtn.disabled=true;photoPublishStatus.textContent='Publishing…';
-  for(let i=0;i<pendingPhotos.length;i++){const blob=await compressPhoto(pendingPhotos[i]),base64=await blobToBase64(blob);await birthdayApi('/api/admin/media/memory'+(i+1),{method:'POST',body:JSON.stringify({mime:blob.type,base64})})}
-  for(let i=pendingPhotos.length;i<8;i++){try{await birthdayApi('/api/admin/media/memory'+(i+1),{method:'DELETE'})}catch{}}
-  photoPublishStatus.textContent='Published ✓ Photos are live.';
+
+  const meta=await fetch('/api/media-versions',{cache:'no-store'}).then(r=>r.json());
+  const emptySlots=[];
+  for(let slot=1;slot<=8;slot++){
+    if(!meta.settings?.['media_memory'+slot+'_version'])emptySlots.push(slot);
+  }
+  if(!emptySlots.length){
+    photoPublishStatus.textContent='All 8 photo slots are already full.';
+    return;
+  }
+
+  const toPublish=pendingPhotos.slice(0,emptySlots.length);
+  for(let i=0;i<toPublish.length;i++){
+    const slot=emptySlots[i];
+    const blob=await compressPhoto(toPublish[i]);
+    const base64=await blobToBase64(blob);
+    await birthdayApi('/api/admin/media/memory'+slot,{method:'POST',body:JSON.stringify({mime:blob.type,base64})});
+  }
+
+  await dbDelete('photos');
+  pendingPhotos=[];
+  photoUploader.value='';
+  photoPublishStatus.textContent='Published ✓ Added '+toPublish.length+' new photo(s). Existing photos were kept.';
+  await loadCaptionEditors();
  }catch(e){photoPublishStatus.textContent=e.message}finally{publishPhotosBtn.disabled=false}
 }
 async function loadPublishedPhotos(){
