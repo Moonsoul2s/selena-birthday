@@ -1,5 +1,5 @@
 const JSON_HEADERS={"content-type":"application/json; charset=utf-8"};
-const MEDIA_KEYS=new Set(["memory1","memory2","memory3","memory4","memory5","memory6","memory7","memory8"]);
+const MEDIA_KEYS=new Set(Array.from({length:20},(_,i)=>"memory"+(i+1)));
 function json(data,status=200){return new Response(JSON.stringify(data),{status,headers:JSON_HEADERS})}
 function bad(msg,status=400){return json({ok:false,error:msg},status)}
 async function readJson(r){try{return await r.json()}catch{return {}}}
@@ -51,13 +51,13 @@ async function admin(r,env,u){
    await env.DB.prepare("DELETE FROM settings WHERE key='music_version'").run();
    return json({ok:true});
  }
- const m=u.pathname.match(/^\/api\/admin\/media\/(memory[1-8])$/);
+ const m=u.pathname.match(/^\/api\/admin\/media\/(memory(?:[1-9]|1[0-9]|20))$/);
  if(m&&r.method==="POST"){const b=await readJson(r),mime=String(b.mime||""),base64=String(b.base64||""),caption=String(b.caption||"").trim().slice(0,160);if(!["image/jpeg","image/png","image/webp"].includes(mime))return bad("Use JPG, PNG, or WebP.");if(!base64)return bad("Choose a photo first.");if(base64.length>1800000)return bad("Photo is too large after compression.");const v=String(Date.now());for(const[k,val]of[["media_"+m[1]+"_b64",base64],["media_"+m[1]+"_mime",mime],["media_"+m[1]+"_version",v],["media_"+m[1]+"_caption",caption]])await env.DB.prepare("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(k,val).run();return json({ok:true,version:v})}
  if(m&&r.method==="DELETE"){await env.DB.prepare("DELETE FROM settings WHERE key IN (?,?,?,?)").bind("media_"+m[1]+"_b64","media_"+m[1]+"_mime","media_"+m[1]+"_version","media_"+m[1]+"_caption").run();return json({ok:true})}
- const c=u.pathname.match(/^\/api\/admin\/caption\/(memory[1-8])$/);
+ const c=u.pathname.match(/^\/api\/admin\/caption\/(memory(?:[1-9]|1[0-9]|20))$/);
  if(c&&r.method==="POST"){const b=await readJson(r),caption=String(b.caption||"").trim().slice(0,160);await env.DB.prepare("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind("media_"+c[1]+"_caption",caption).run();return json({ok:true,caption})}
- const p=u.pathname.match(/^\/api\/admin\/position\/(memory[1-8])$/);
+ const p=u.pathname.match(/^\/api\/admin\/position\/(memory(?:[1-9]|1[0-9]|20))$/);
  if(p&&r.method==="POST"){const b=await readJson(r);const x=Math.max(0,Math.min(100,Number(b.x)||50));const y=Math.max(0,Math.min(100,Number(b.y)||50));const value=x.toFixed(1)+","+y.toFixed(1);await env.DB.prepare("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind("media_"+p[1]+"_position",value).run();return json({ok:true,x,y})}
  return bad("Admin endpoint not found.",404)
 }
-export default{async fetch(r,env){const u=new URL(r.url);try{if(u.pathname==="/api/media-versions")return versions(env);if(u.pathname==="/api/music"&&(r.method==="GET"||r.method==="HEAD")){if(r.method==="HEAD"){const o=await env.MEDIA?.head("birthday-music.mp3");return o?new Response(null,{headers:{"content-type":"audio/mpeg","content-length":String(o.size)}}):bad("Music not found",404)}return siteMusic(r,env)}const m=u.pathname.match(/^\/api\/site-media\/(memory[1-8])$/);if(m&&r.method==="GET")return media(env,m[1]);if(u.pathname.startsWith("/api/admin/"))return admin(r,env,u);if(u.pathname.startsWith("/api/"))return bad("Not found",404);return env.ASSETS.fetch(r)}catch(e){console.error(e);return bad("Something went wrong.",500)}}};
+export default{async fetch(r,env){const u=new URL(r.url);try{if(u.pathname==="/api/media-versions")return versions(env);if(u.pathname==="/api/music"&&(r.method==="GET"||r.method==="HEAD")){if(r.method==="HEAD"){const o=await env.MEDIA?.head("birthday-music.mp3");return o?new Response(null,{headers:{"content-type":"audio/mpeg","content-length":String(o.size)}}):bad("Music not found",404)}return siteMusic(r,env)}const m=u.pathname.match(/^\/api\/site-media\/(memory(?:[1-9]|1[0-9]|20))$/);if(m&&r.method==="GET")return media(env,m[1]);if(u.pathname.startsWith("/api/admin/"))return admin(r,env,u);if(u.pathname.startsWith("/api/"))return bad("Not found",404);return env.ASSETS.fetch(r)}catch(e){console.error(e);return bad("Something went wrong.",500)}}};
