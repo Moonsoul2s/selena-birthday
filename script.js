@@ -13,7 +13,7 @@ let db,currentMusicUrl=null;
 const heroEyebrow=birthdayScreen?.querySelector('.eyebrow');
 if(heroEyebrow) heroEyebrow.textContent='December 2 • just for you';
 const editorHelp=editorPanel?.querySelector('.editor-block .editor-help');
-if(editorHelp) editorHelp.textContent='Choose up to 8 photos here whenever you are ready. This private editor only appears in edit mode.';
+if(editorHelp) editorHelp.textContent='Choose up to 20 photos here whenever you are ready. This private editor only appears in edit mode.';
 
 const loveReasons=[
 'Anh yêu cách em luôn quan tâm đến mọi người, dù nhiều lúc em không nói ra. 💖',
@@ -220,10 +220,10 @@ revealDinnerBtn.addEventListener('click',()=>{dinnerReveal.classList.remove('hid
 
 function launchConfetti(){const layer=$('confettiLayer'),palette=['#d78f99','#d8b77a','#f4c8cf','#e9ded9','#a85f69'];for(let i=0;i<52;i++){const bit=document.createElement('span');bit.className='confetti';bit.style.left=`${Math.random()*100}%`;bit.style.top=`${-10-Math.random()*30}px`;bit.style.background=palette[Math.floor(Math.random()*palette.length)];bit.style.animationDelay=`${Math.random()*.7}s`;bit.style.animationDuration=`${2.1+Math.random()*1.8}s`;layer.appendChild(bit);setTimeout(()=>bit.remove(),4300)}}
 
-function renderPhotos(files){if(!files?.length)return;memoryStrip.innerHTML='';const captions=['Still one of my favorite days.','This one always makes me smile.','Just us being us.','More of this, please.','A moment I never want to forget.','My favorite person.','One for the memory book.','Always us. ♡'];files.slice(0,8).forEach((file,i)=>{const url=URL.createObjectURL(file),article=document.createElement('article');article.className=`polaroid ${i%2?'tilt-right':'tilt-left'}`;article.innerHTML=`<div class="photo"><img src="${url}" alt="Memory ${i+1}"></div><p>${captions[i]}</p>`;memoryStrip.appendChild(article)})}
+function renderPhotos(files){if(!files?.length)return;memoryStrip.innerHTML='';const captions=['Still one of my favorite days.','This one always makes me smile.','Just us being us.','More of this, please.','A moment I never want to forget.','My favorite person.','One for the memory book.','Always us. ♡'];files.slice(0,20).forEach((file,i)=>{const url=URL.createObjectURL(file),article=document.createElement('article');article.className=`polaroid ${i%2?'tilt-right':'tilt-left'}`;article.innerHTML=`<div class="photo"><img src="${url}" alt="Memory ${i+1}"></div><p>${captions[i]}</p>`;memoryStrip.appendChild(article)})}
 async function loadSavedPhotos(){if(!editMode)return loadPublishedPhotos();const photos=await dbGet('photos');if(photos?.length){pendingPhotos=photos;renderPhotos(photos)}}
 let pendingPhotos=[];
-photoUploader.addEventListener('change',async()=>{const files=[...photoUploader.files].slice(0,8);if(!files.length)return;pendingPhotos=files;await dbSet('photos',files);renderPhotos(files);photoPublishStatus.textContent=files.length+' photo(s) ready to publish.'});
+photoUploader.addEventListener('change',async()=>{const files=[...photoUploader.files].slice(0,20);if(!files.length)return;pendingPhotos=files;await dbSet('photos',files);renderPhotos(files);photoPublishStatus.textContent=files.length+' photo(s) ready to publish.'});
 clearPhotos.addEventListener('click',async()=>{await dbDelete('photos');pendingPhotos=[];location.reload()});
 
 function blobToBase64(blob){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]||'');r.onerror=()=>reject(new Error('Could not read photo.'));r.readAsDataURL(blob)})}
@@ -245,11 +245,11 @@ async function publishPhotos(){
 
   const meta=await fetch('/api/media-versions',{cache:'no-store'}).then(r=>r.json());
   const emptySlots=[];
-  for(let slot=1;slot<=8;slot++){
+  for(let slot=1;slot<=20;slot++){
     if(!meta.settings?.['media_memory'+slot+'_version'])emptySlots.push(slot);
   }
   if(!emptySlots.length){
-    photoPublishStatus.textContent='All 8 photo slots are already full.';
+    photoPublishStatus.textContent='All 20 photo slots are already full.';
     return;
   }
 
@@ -270,7 +270,7 @@ async function publishPhotos(){
 }
 async function loadPublishedPhotos(){
  if(editMode)return;
- try{const j=await fetch('/api/media-versions',{cache:'no-store'}).then(r=>r.json());const items=[];for(let i=1;i<=8;i++){const v=j.settings?.['media_memory'+i+'_version'];if(v)items.push({url:'/api/site-media/memory'+i+'?v='+encodeURIComponent(v)})}if(!items.length)return;
+ try{const j=await fetch('/api/media-versions',{cache:'no-store'}).then(r=>r.json());const items=[];for(let i=1;i<=20;i++){const v=j.settings?.['media_memory'+i+'_version'];if(v)items.push({url:'/api/site-media/memory'+i+'?v='+encodeURIComponent(v)})}if(!items.length)return;
  const captions=['Still one of my favorite days.','This one always makes me smile.','Just us being us.','More of this, please.','A moment I never want to forget.','My favorite person.','One for the memory book.','Always us. ♡'];memoryStrip.innerHTML='';items.forEach((x,i)=>{const a=document.createElement('article');a.className='polaroid '+(i%2?'tilt-right':'tilt-left');a.innerHTML='<div class="photo"><img src="'+x.url+'" alt="Memory '+(i+1)+'"></div><p>'+captions[i]+'</p>';memoryStrip.appendChild(a)})
  }catch{}
 }
