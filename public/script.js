@@ -3,7 +3,6 @@ const $=id=>document.getElementById(id);
 const lockScreen=$('lockScreen'),birthdayScreen=$('birthdayScreen'),story=$('story');
 const pins=[...document.querySelectorAll('.pin')],unlockBtn=$('unlockBtn'),pinHint=$('pinHint');
 const blowBtn=$('blowBtn'),flame=$('flame'),startBtn=$('startBtn');
-const revealDinnerBtn=$('revealDinnerBtn'),dinnerReveal=$('dinnerReveal');
 const editToggle=$('editToggle'),editorPanel=$('editorPanel'),closeEditor=$('closeEditor');
 const photoUploader=$('photoUploader'),clearPhotos=$('clearPhotos'),memoryStrip=$('memoryStrip');
 const musicUploader=$('musicUploader'),previewMusic=$('previewMusic'),clearMusic=$('clearMusic');
@@ -216,7 +215,6 @@ birthdayScreen.addEventListener('click',()=>{
 },{once:true});
 startBtn.addEventListener('click',async()=>{birthdayScreen.classList.remove('active');story.classList.remove('hidden');window.scrollTo({top:0,behavior:'instant'});if(bgMusic.src){try{await bgMusic.play();musicChip.classList.remove('paused');musicToggle.textContent='Ⅱ'}catch{musicChip.classList.add('paused');musicToggle.textContent='▶'}}});
 document.querySelectorAll('.love-card').forEach(card=>card.addEventListener('click',()=>card.classList.toggle('flipped')));
-revealDinnerBtn.addEventListener('click',()=>{dinnerReveal.classList.remove('hidden');revealDinnerBtn.classList.add('hidden');dinnerReveal.scrollIntoView({behavior:'smooth',block:'center'})});
 
 function launchConfetti(){const layer=$('confettiLayer'),palette=['#d78f99','#d8b77a','#f4c8cf','#e9ded9','#a85f69'];for(let i=0;i<52;i++){const bit=document.createElement('span');bit.className='confetti';bit.style.left=`${Math.random()*100}%`;bit.style.top=`${-10-Math.random()*30}px`;bit.style.background=palette[Math.floor(Math.random()*palette.length)];bit.style.animationDelay=`${Math.random()*.7}s`;bit.style.animationDuration=`${2.1+Math.random()*1.8}s`;layer.appendChild(bit);setTimeout(()=>bit.remove(),4300)}}
 
