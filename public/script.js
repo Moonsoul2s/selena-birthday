@@ -7,7 +7,9 @@ const editToggle=$('editToggle'),editorPanel=$('editorPanel'),closeEditor=$('clo
 const photoUploader=$('photoUploader'),clearPhotos=$('clearPhotos'),memoryStrip=$('memoryStrip');
 const musicUploader=$('musicUploader'),previewMusic=$('previewMusic'),clearMusic=$('clearMusic');
 const musicStatus=$('musicStatus'),bgMusic=$('bgMusic'),musicChip=$('musicChip'),musicToggle=$('musicToggle');
-let db,currentMusicUrl=null;
+const heroUploader=$('heroUploader'),publishHero=$('publishHero'),removeHero=$('removeHero'),heroStatus=$('heroStatus');
+const heroPhotoWrap=$('heroPhotoWrap'),heroPhoto=$('heroPhoto'),countdown=$('countdown'),backToTop=$('backToTop');
+let db,currentMusicUrl=null,currentHeroPreviewUrl=null;
 
 let sfxContext=null;
 function getSfxContext(){
@@ -50,6 +52,26 @@ function playCandlePuff(){
 
 const heroEyebrow=birthdayScreen?.querySelector('.eyebrow');
 if(heroEyebrow) heroEyebrow.textContent='December 2 • just for you';
+
+function updateBirthdayCountdown(){
+  if(!countdown)return;
+  const now=new Date();
+  if(now.getMonth()===11&&now.getDate()===2){
+    countdown.textContent="It’s your day ♡";
+    countdown.classList.add('is-birthday');
+    return;
+  }
+  let target=new Date(now.getFullYear(),11,2,0,0,0,0);
+  if(now>target)target=new Date(now.getFullYear()+1,11,2,0,0,0,0);
+  const diff=Math.max(0,target-now);
+  const days=Math.floor(diff/86400000);
+  const hours=Math.floor((diff%86400000)/3600000);
+  const mins=Math.floor((diff%3600000)/60000);
+  const dayText=days===1?'1 day':days+' days';
+  countdown.textContent=dayText+' • '+hours+' hr • '+mins+' min until your day ♡';
+}
+updateBirthdayCountdown();
+setInterval(updateBirthdayCountdown,60000);
 const editorHelp=editorPanel?.querySelector('.editor-block .editor-help');
 if(editorHelp) editorHelp.textContent='Choose up to 20 photos here whenever you are ready. This private editor only appears in edit mode.';
 
@@ -306,6 +328,17 @@ async function publishPhotos(){
   await loadCaptionEditors();
  }catch(e){photoPublishStatus.textContent=e.message}finally{publishPhotosBtn.disabled=false}
 }
+async function loadHeroPhoto(){
+  try{
+    const j=await fetch('/api/media-versions',{cache:'no-store'}).then(r=>r.json());
+    const v=j.settings?.media_hero_version;
+    if(!v){heroPhotoWrap?.classList.add('hidden');return false}
+    if(heroPhoto){heroPhoto.src='/api/site-media/hero?v='+encodeURIComponent(v);heroPhoto.style.objectPosition='50% 50%'}
+    heroPhotoWrap?.classList.remove('hidden');
+    return true;
+  }catch{return false}
+}
+
 async function loadPublishedPhotos(){
  if(editMode)return;
  try{const j=await fetch('/api/media-versions',{cache:'no-store'}).then(r=>r.json());const items=[];for(let i=1;i<=20;i++){const v=j.settings?.['media_memory'+i+'_version'];if(v)items.push({slot:i,url:'/api/site-media/memory'+i+'?v='+encodeURIComponent(v)})}if(!items.length)return;
@@ -363,6 +396,49 @@ publishMusicBtn.textContent='Publish Music';
 publishMusicBtn.addEventListener('click',publishMusicToR2);
 
 const editMode=new URLSearchParams(location.search).get('edit')==='1';
+
+heroUploader?.addEventListener('change',()=>{
+  const file=heroUploader.files?.[0];
+  if(!file)return;
+  if(currentHeroPreviewUrl)URL.revokeObjectURL(currentHeroPreviewUrl);
+  currentHeroPreviewUrl=URL.createObjectURL(file);
+  if(heroPhoto){heroPhoto.src=currentHeroPreviewUrl;heroPhoto.style.objectPosition='50% 50%'}
+  heroPhotoWrap?.classList.remove('hidden');
+  if(heroStatus)heroStatus.textContent='Ready to publish: '+file.name;
+});
+
+publishHero?.addEventListener('click',async()=>{
+  try{
+    const file=heroUploader?.files?.[0];
+    if(!file){heroStatus.textContent='Choose a hero photo first.';return}
+    if(!await ensureBirthdayAdmin())return;
+    publishHero.disabled=true;heroStatus.textContent='Publishing hero photo…';
+    const blob=await compressPhoto(file),base64=await blobToBase64(blob);
+    await birthdayApi('/api/admin/media/hero',{method:'POST',body:JSON.stringify({mime:blob.type,base64})});
+    heroStatus.textContent='Published ✓ Hero photo is live.';
+    await loadHeroPhoto();
+  }catch(e){heroStatus.textContent=e.message}
+  finally{publishHero.disabled=false}
+});
+
+removeHero?.addEventListener('click',async()=>{
+  try{
+    if(!confirm('Remove the hero photo from the live website?'))return;
+    if(!await ensureBirthdayAdmin())return;
+    removeHero.disabled=true;heroStatus.textContent='Removing hero photo…';
+    await birthdayApi('/api/admin/media/hero',{method:'DELETE'});
+    heroPhotoWrap?.classList.add('hidden');
+    heroPhoto?.removeAttribute('src');
+    heroStatus.textContent='Hero photo removed.';
+  }catch(e){heroStatus.textContent=e.message}
+  finally{removeHero.disabled=false}
+});
+
+backToTop?.addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
+window.addEventListener('scroll',()=>{
+  if(!backToTop)return;
+  backToTop.classList.toggle('show',!story.classList.contains('hidden')&&window.scrollY>650);
+},{passive:true});
 
 const captionPresets=[
 'Still one of my favorite smiles. ♡',
@@ -520,4 +596,4 @@ if(editMode){editToggle.classList.remove('hidden');photoUploader?.parentElement?
 editToggle.addEventListener('click',()=>editorPanel.classList.remove('hidden'));
 closeEditor.addEventListener('click',()=>editorPanel.classList.add('hidden'));
 
-(async()=>{try{await openDB();await Promise.all([loadSavedPhotos(),loadSavedMusic()])}catch(e){console.warn('Local asset storage unavailable:',e)}})();
+(async()=>{try{await openDB();await Promise.all([loadSavedPhotos(),loadSavedMusic(),loadHeroPhoto()])}catch(e){console.warn('Asset loading unavailable:',e)}})();
