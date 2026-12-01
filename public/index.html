@@ -23,8 +23,19 @@
     </div>
 
     <div class="editor-block">
+      <label class="editor-label">Hero photo</label>
+      <p class="editor-help">Choose one portrait of Selena for the birthday hero.</p>
+      <input id="heroUploader" type="file" accept="image/*" />
+      <div class="editor-inline">
+        <button id="publishHero" class="secondary-btn editor-action">Publish Hero Photo</button>
+        <button id="removeHero" class="secondary-btn editor-action">Remove Hero Photo</button>
+      </div>
+      <p id="heroStatus" class="editor-status">No hero photo selected.</p>
+    </div>
+
+    <div class="editor-block">
       <label class="editor-label">Upload memory photos</label>
-      <p class="editor-help">Choose up to 8 photos. They stay on this browser while you test.</p>
+      <p class="editor-help">Choose up to 20 photos. They stay on this browser while you test.</p>
       <input id="photoUploader" type="file" accept="image/*" multiple />
       <button id="clearPhotos" class="secondary-btn editor-action">Clear uploaded photos</button>
     </div>
@@ -72,6 +83,10 @@
         <p class="eyebrow">December • just for you</p>
         <h2 class="hero-title">Happy Birthday,<br><span>Selena ♡</span></h2>
         <p class="hero-copy">Today is about you. Your smile, your heart, and all the little things that make life better.</p>
+        <div id="countdown" class="birthday-countdown" aria-live="polite"></div>
+        <div id="heroPhotoWrap" class="hero-photo-wrap hidden">
+          <img id="heroPhoto" alt="Selena birthday portrait" />
+        </div>
         <div class="cake" aria-label="birthday cake">
           <div class="candle"><div class="flame" id="flame"></div></div>
           <div class="frosting"></div>
@@ -84,6 +99,13 @@
     </section>
 
     <section id="story" class="content-page hidden">
+      <nav class="story-nav" aria-label="Birthday story navigation">
+        <a href="#memories">Memories</a>
+        <a href="#love">100 Things</a>
+        <a href="#letter">Letter</a>
+        <a href="#gift">Gift</a>
+      </nav>
+      <button id="backToTop" class="back-to-top" aria-label="Back to top">↑</button>
       <div id="musicChip" class="music-chip hidden">
         <div class="music-disc">♪</div>
         <div class="music-meta">
@@ -100,7 +122,7 @@
         <p class="section-copy">Not every favorite memory is a big one. Sometimes it is just a random picture, a normal day, or a moment I never want to forget.</p>
       </section>
 
-      <section class="section memories-section">
+      <section id="memories" class="section memories-section">
         <div class="section-heading-row">
           <div>
             <p class="eyebrow">Our memories</p>
@@ -128,7 +150,7 @@
         </div>
       </section>
 
-      <section class="section love-section">
+      <section id="love" class="section love-section">
         <p class="eyebrow">Một vài điều nhỏ</p>
         <h3>Những điều anh yêu ở em</h3>
         <div class="love-grid">
@@ -142,7 +164,7 @@
         <p class="tap-note">Chạm vào từng ô nhé ♡</p>
       </section>
 
-      <section class="section letter-section">
+      <section id="letter" class="section letter-section">
         <div class="letter-paper">
           <p class="eyebrow">Dành cho em</p>
           <h3>Tâm thư sinh nhật của anh</h3>
@@ -155,7 +177,7 @@
         </div>
       </section>
 
-      <section class="section finale-section">
+      <section id="gift" class="section finale-section">
         <p class="eyebrow">One more little thing...</p>
         <h3>Your birthday surprise isn't over yet. ♡</h3>
         <div class="dinner-card">
