@@ -9,6 +9,45 @@ const musicUploader=$('musicUploader'),previewMusic=$('previewMusic'),clearMusic
 const musicStatus=$('musicStatus'),bgMusic=$('bgMusic'),musicChip=$('musicChip'),musicToggle=$('musicToggle');
 let db,currentMusicUrl=null;
 
+let sfxContext=null;
+function getSfxContext(){
+  if(!sfxContext)sfxContext=new (window.AudioContext||window.webkitAudioContext)();
+  if(sfxContext.state==='suspended')sfxContext.resume().catch(()=>{});
+  return sfxContext;
+}
+function tone(freq,start,duration,volume=.035,type='sine'){
+  try{
+    const ctx=getSfxContext(),osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.type=type;osc.frequency.value=freq;
+    gain.gain.setValueAtTime(0,ctx.currentTime+start);
+    gain.gain.linearRampToValueAtTime(volume,ctx.currentTime+start+.015);
+    gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+start+duration);
+    osc.connect(gain);gain.connect(ctx.destination);
+    osc.start(ctx.currentTime+start);osc.stop(ctx.currentTime+start+duration+.02);
+  }catch{}
+}
+function playLoveChime(){
+  tone(659.25,0,.24,.028,'sine');
+  tone(783.99,.08,.28,.024,'sine');
+  tone(987.77,.17,.34,.022,'sine');
+}
+function playTinyHeart(){
+  tone(783.99,0,.12,.018,'sine');
+  tone(1046.5,.07,.16,.015,'sine');
+}
+function playCandlePuff(){
+  try{
+    const ctx=getSfxContext();
+    const len=Math.floor(ctx.sampleRate*.34),buffer=ctx.createBuffer(1,len,ctx.sampleRate),data=buffer.getChannelData(0);
+    for(let i=0;i<len;i++)data[i]=(Math.random()*2-1)*(1-i/len);
+    const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+    filter.type='lowpass';filter.frequency.value=1100;
+    gain.gain.setValueAtTime(.045,ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.34);
+    src.buffer=buffer;src.connect(filter);filter.connect(gain);gain.connect(ctx.destination);src.start();
+  }catch{}
+}
+
 const heroEyebrow=birthdayScreen?.querySelector('.eyebrow');
 if(heroEyebrow) heroEyebrow.textContent='December 2 • just for you';
 const editorHelp=editorPanel?.querySelector('.editor-block .editor-help');
@@ -154,6 +193,7 @@ let micStream=null,micContext=null,micFrame=null,blowHits=0,candleOut=false;
 function extinguishCandle(){
   if(candleOut)return;
   candleOut=true;
+  playCandlePuff();
   flame.classList.add('out');
   blowBtn.textContent='Wish made ♡';
   blowBtn.disabled=true;
@@ -213,8 +253,8 @@ blowBtn.addEventListener('click',async()=>{
 birthdayScreen.addEventListener('click',()=>{
   if(!candleOut&&!micStream)startBlowListening();
 },{once:true});
-startBtn.addEventListener('click',async()=>{birthdayScreen.classList.remove('active');story.classList.remove('hidden');window.scrollTo({top:0,behavior:'instant'});if(bgMusic.src){try{await bgMusic.play();musicChip.classList.remove('paused');musicToggle.textContent='Ⅱ'}catch{musicChip.classList.add('paused');musicToggle.textContent='▶'}}});
-document.querySelectorAll('.love-card').forEach(card=>card.addEventListener('click',()=>card.classList.toggle('flipped')));
+startBtn.addEventListener('click',async()=>{playLoveChime();birthdayScreen.classList.remove('active');story.classList.remove('hidden');window.scrollTo({top:0,behavior:'instant'});if(bgMusic.src){try{await bgMusic.play();musicChip.classList.remove('paused');musicToggle.textContent='Ⅱ'}catch{musicChip.classList.add('paused');musicToggle.textContent='▶'}}});
+document.querySelectorAll('.love-card').forEach(card=>card.addEventListener('click',()=>{card.classList.toggle('flipped');playTinyHeart()}));
 
 function launchConfetti(){const layer=$('confettiLayer'),palette=['#d78f99','#d8b77a','#f4c8cf','#e9ded9','#a85f69'];for(let i=0;i<52;i++){const bit=document.createElement('span');bit.className='confetti';bit.style.left=`${Math.random()*100}%`;bit.style.top=`${-10-Math.random()*30}px`;bit.style.background=palette[Math.floor(Math.random()*palette.length)];bit.style.animationDelay=`${Math.random()*.7}s`;bit.style.animationDuration=`${2.1+Math.random()*1.8}s`;layer.appendChild(bit);setTimeout(()=>bit.remove(),4300)}}
 
@@ -445,10 +485,12 @@ function makeCaptionEditor(slot,url,current,position='50,50'){
   select.addEventListener('change',()=>{if(select.value)input.value=select.value});
   const savePos=document.createElement('button');savePos.type='button';savePos.className='secondary-btn editor-action';savePos.textContent='Save Position';
   const save=document.createElement('button'); save.type='button'; save.className='secondary-btn editor-action'; save.textContent='Save Caption';
+  const deletePhoto=document.createElement('button');deletePhoto.type='button';deletePhoto.className='secondary-btn editor-action';deletePhoto.textContent='Delete Photo';deletePhoto.style.color='#a23b4a';
   const msg=document.createElement('p'); msg.className='editor-status';
   savePos.addEventListener('click',async()=>{try{if(!await ensureBirthdayAdmin())return;savePos.disabled=true;msg.textContent='Saving position…';await birthdayApi('/api/admin/position/memory'+slot,{method:'POST',body:JSON.stringify({x,y})});msg.textContent='Position saved ✓';}catch(e){msg.textContent=e.message}finally{savePos.disabled=false}});
   save.addEventListener('click',async()=>{try{if(!await ensureBirthdayAdmin())return;save.disabled=true;msg.textContent='Saving caption…';const caption=input.value.trim()||select.value;await birthdayApi('/api/admin/caption/memory'+slot,{method:'POST',body:JSON.stringify({caption})});savedCaptionBySlot[slot]=caption;refreshCaptionOptions();msg.textContent='Caption saved ✓';}catch(e){msg.textContent=e.message}finally{save.disabled=false}});
-  box.append(frame,dragHint,title,select,input,savePos,save,msg);
+  deletePhoto.addEventListener('click',async()=>{try{if(!confirm('Delete this photo from the live website?'))return;if(!await ensureBirthdayAdmin())return;deletePhoto.disabled=true;msg.textContent='Deleting photo…';await birthdayApi('/api/admin/media/memory'+slot,{method:'DELETE'});delete savedCaptionBySlot[slot];msg.textContent='Deleted ✓';await loadCaptionEditors();}catch(e){msg.textContent=e.message}finally{deletePhoto.disabled=false}});
+  box.append(frame,dragHint,title,select,input,savePos,save,deletePhoto,msg);
   captionEditorsBySlot.set(slot,{select,input});
   return box;
 }
