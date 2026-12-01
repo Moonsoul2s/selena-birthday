@@ -37,3 +37,12 @@ When user says “like nail web,” inspect the nail implementation first instea
 - Each photo has suggested captions plus a custom caption field.
 - Captions are saved separately in D1 and can be changed without re-uploading the photo.
 - Public memory cards use the saved D1 caption with the old generic caption as fallback.
+
+
+## Hero photo / countdown / navigation
+- Birthday hero now supports a separately published Selena portrait through Edit Mode.
+- Hero media key is `hero` and uses the existing authenticated D1 media flow.
+- Hero screen shows a live countdown to December 2 and changes to “It’s your day ♡” on December 2.
+- Story has floating navigation links for Memories, 100 Things, Letter, and Gift.
+- A back-to-top button appears after scrolling.
+- Root HTML/CSS/JS files were synchronized to the deployed `public/` versions to reduce source drift.
