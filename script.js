@@ -43,6 +43,12 @@ function playTinyHeart(){
   tone(783.99,0,.12,.018,'sine');
   tone(1046.5,.07,.16,.015,'sine');
 }
+function playTaDa(){
+  tone(523.25,0,.16,.04,'triangle');
+  tone(659.25,.08,.18,.04,'triangle');
+  tone(783.99,.16,.22,.045,'triangle');
+  tone(1046.5,.25,.38,.05,'sine');
+}
 function playCandlePuff(){
   try{
     const ctx=getSfxContext();
@@ -222,6 +228,7 @@ function extinguishCandle(){
   if(candleOut)return;
   candleOut=true;
   playCandlePuff();
+  setTimeout(playTaDa,180);
   flame.classList.add('out');
   blowBtn.textContent='Wish made ♡';
   blowBtn.disabled=true;
