@@ -35,6 +35,22 @@ function playRomanticIntro(){
   tone(659.25,.62,.7,.016,'sine');
   tone(783.99,.92,.75,.014,'sine');
 }
+function playPreBlowRomance(){
+  const notes=[
+    [392.00,0.00,.55,.022],
+    [493.88,0.38,.55,.021],
+    [587.33,0.78,.60,.020],
+    [659.25,1.18,.62,.019],
+    [587.33,1.62,.55,.018],
+    [493.88,2.00,.58,.018],
+    [523.25,2.38,.62,.020],
+    [659.25,2.82,.65,.021],
+    [783.99,3.30,.72,.022],
+    [659.25,3.82,.62,.019],
+    [587.33,4.20,.72,.018]
+  ];
+  notes.forEach(([freq,start,duration,volume])=>tone(freq,start,duration,volume,'sine'));
+}
 function playWelcomeChime(){
   tone(523.25,0,.22,.032,'sine');
   tone(659.25,.09,.26,.03,'sine');
@@ -234,7 +250,7 @@ function dbGet(k){return new Promise((resolve,reject)=>{const tx=db.transaction(
 function dbDelete(k){return new Promise((resolve,reject)=>{const tx=db.transaction('assets','readwrite');tx.objectStore('assets').delete(k);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
 
 pins.forEach((input,i)=>{input.addEventListener('input',()=>{input.value=input.value.replace(/\D/g,'').slice(0,1);if(input.value&&i<pins.length-1)pins[i+1].focus()});input.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!input.value&&i>0)pins[i-1].focus()})});
-function unlock(){const value=pins.map(p=>p.value).join('');if(value===CORRECT_PIN){getSfxContext();playWelcomeChime();lockScreen.classList.remove('active');birthdayScreen.classList.add('active');launchConfetti()}else{document.querySelector('.lock-card').classList.add('shake');pinHint.textContent='Not quite... try the date again ♡';setTimeout(()=>document.querySelector('.lock-card').classList.remove('shake'),360)}}
+function unlock(){const value=pins.map(p=>p.value).join('');if(value===CORRECT_PIN){getSfxContext();playPreBlowRomance();lockScreen.classList.remove('active');birthdayScreen.classList.add('active');blowBtn.disabled=true;blowBtn.textContent='A little moment for you… ♡';setTimeout(()=>{if(!candleOut){blowBtn.disabled=false;blowBtn.textContent='Blow out the candle 🎂';startBlowListening()}},5000);launchConfetti()}else{document.querySelector('.lock-card').classList.add('shake');pinHint.textContent='Not quite... try the date again ♡';setTimeout(()=>document.querySelector('.lock-card').classList.remove('shake'),360)}}
 unlockBtn.addEventListener('click',unlock);pins[pins.length-1].addEventListener('keydown',e=>{if(e.key==='Enter')unlock()});
 
 let micStream=null,micContext=null,micFrame=null,blowHits=0,candleOut=false;
@@ -301,7 +317,7 @@ blowBtn.addEventListener('click',async()=>{
 });
 
 birthdayScreen.addEventListener('click',()=>{
-  if(!candleOut&&!micStream)startBlowListening();
+  if(!candleOut&&!micStream&&!blowBtn.disabled)startBlowListening();
 },{once:true});
 startBtn.addEventListener('click',async()=>{playLoveChime();birthdayScreen.classList.remove('active');story.classList.remove('hidden');window.scrollTo({top:0,behavior:'instant'});if(bgMusic.src){try{await bgMusic.play();musicChip.classList.remove('paused');musicToggle.textContent='Ⅱ'}catch{musicChip.classList.add('paused');musicToggle.textContent='▶'}}});
 document.querySelectorAll('.love-card').forEach(card=>card.addEventListener('click',()=>{card.classList.toggle('flipped');playTinyHeart()}));
