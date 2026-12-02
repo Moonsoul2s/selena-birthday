@@ -28,6 +28,13 @@ function tone(freq,start,duration,volume=.035,type='sine'){
     osc.start(ctx.currentTime+start);osc.stop(ctx.currentTime+start+duration+.02);
   }catch{}
 }
+function playRomanticIntro(){
+  tone(392.00,0,.55,.018,'sine');
+  tone(493.88,.18,.58,.018,'sine');
+  tone(587.33,.38,.62,.017,'sine');
+  tone(659.25,.62,.7,.016,'sine');
+  tone(783.99,.92,.75,.014,'sine');
+}
 function playWelcomeChime(){
   tone(523.25,0,.22,.032,'sine');
   tone(659.25,.09,.26,.03,'sine');
@@ -61,6 +68,14 @@ function playCandlePuff(){
     src.buffer=buffer;src.connect(filter);filter.connect(gain);gain.connect(ctx.destination);src.start();
   }catch{}
 }
+
+let lockIntroPlayed=false;
+lockScreen?.addEventListener('pointerdown',()=>{
+  if(lockIntroPlayed)return;
+  lockIntroPlayed=true;
+  getSfxContext();
+  playRomanticIntro();
+},{once:true});
 
 const heroEyebrow=birthdayScreen?.querySelector('.eyebrow');
 if(heroEyebrow) heroEyebrow.textContent='December 2 • just for you';
